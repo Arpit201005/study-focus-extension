@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Study Focus</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        width: 360px;
+        min-height: 500px;
+        background: #0f0f13;
+        color: #ffffff;
+        font-family: 'Segoe UI', sans-serif;
+        padding: 20px;
+      }
+      .duration-btn {
+  background: #1a1a24; color: #888; border: 1px solid #2a2a3a;
+  padding: 4px 10px; border-radius: 6px; font-size: 11px;
+  cursor: pointer; transition: all 0.2s;
+}
+.duration-btn.active { background: #a78bfa22; border-color: #a78bfa; color: #a78bfa; }
+
+/* Extension time modal */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: #000000aa; display: flex; align-items: center;
+  justify-content: center; z-index: 999; display: none;
+}
+.modal {
+  background: #1a1a24; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 20px; width: 280px; text-align: center;
+}
+.modal h3 { font-size: 15px; color: #fff; margin-bottom: 8px; }
+.modal p { font-size: 12px; color: #888; margin-bottom: 16px; line-height: 1.6; }
+.modal-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.modal-btn {
+  background: #2a2a3a; color: #ccc; border: 1px solid #3a3a4a;
+  padding: 8px 14px; border-radius: 8px; font-size: 12px;
+  cursor: pointer; transition: all 0.2s;
+}
+.modal-btn:hover { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.modal-btn.primary { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.modal-btn.danger { background: #ef444422; color: #ef4444; border-color: #ef444444; }
+      .header {
+        display: flex; align-items: center;
+        justify-content: space-between; margin-bottom: 24px;
+      }
+      .header h1 { font-size: 18px; font-weight: 600; color: #a78bfa; letter-spacing: 0.5px; }
+      .streak {
+        font-size: 12px; background: #1e1b2e; color: #a78bfa;
+        padding: 4px 10px; border-radius: 20px; border: 1px solid #a78bfa44;
+      }
+      .timer-card {
+        background: #1a1a24; border: 1px solid #2a2a3a;
+        border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 16px;
+      }
+      .timer-mode { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
+      .mode-btn {
+        font-size: 11px; padding: 4px 12px; border-radius: 20px;
+        border: 1px solid #2a2a3a; background: transparent; color: #888; cursor: pointer; transition: all 0.2s;
+      }
+      .mode-btn.active { background: #a78bfa22; border-color: #a78bfa; color: #a78bfa; }
+      .timer-display {
+        font-size: 56px; font-weight: 700; color: #fff;
+        letter-spacing: 2px; line-height: 1; margin-bottom: 8px;
+      }
+      .timer-label { font-size: 12px; color: #555; margin-bottom: 20px; }
+      .timer-progress {
+        width: 100%; height: 4px; background: #2a2a3a;
+        border-radius: 2px; margin-bottom: 20px; overflow: hidden;
+      }
+      .timer-progress-bar {
+        height: 100%; background: linear-gradient(90deg, #a78bfa, #7c3aed);
+        border-radius: 2px; width: 100%; transition: width 1s linear;
+      }
+      .timer-controls { display: flex; justify-content: center; gap: 12px; }
+      .btn-primary {
+        background: #7c3aed; color: #fff; border: none;
+        padding: 10px 32px; border-radius: 10px; font-size: 14px;
+        font-weight: 600; cursor: pointer; transition: background 0.2s;
+      }
+      .btn-primary:hover { background: #6d28d9; }
+      .btn-icon {
+        background: #1e1b2e; color: #888; border: 1px solid #2a2a3a;
+        padding: 10px 14px; border-radius: 10px; font-size: 14px;
+        cursor: pointer; transition: all 0.2s;
+      }
+      .btn-icon:hover { color: #fff; border-color: #555; }
+
+      /* AI Tip box */
+      .ai-tip {
+        background: #12151f; border: 1px solid #a78bfa33;
+        border-left: 3px solid #a78bfa; border-radius: 10px;
+        padding: 12px 14px; margin-bottom: 16px;
+        display: flex; gap: 10px; align-items: flex-start;
+      }
+      .ai-icon { font-size: 16px; margin-top: 1px; }
+      .ai-text { font-size: 12px; color: #aaa; line-height: 1.6; }
+      .ai-label {
+        font-size: 10px; color: #a78bfa; font-weight: 600;
+        margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px;
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex; gap: 4px; background: #1a1a24;
+        border-radius: 10px; padding: 4px; margin-bottom: 14px;
+      }
+      .tab {
+        flex: 1; text-align: center; padding: 7px; font-size: 11px;
+        border-radius: 7px; cursor: pointer; color: #666;
+        transition: all 0.2s; border: none; background: transparent;
+      }
+      .tab.active { background: #2a2a3a; color: #fff; font-weight: 500; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      /* Todo */
+      .todo-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+      .todo-input {
+        flex: 1; background: #1a1a24; border: 1px solid #2a2a3a;
+        color: #fff; padding: 9px 12px; border-radius: 9px;
+        font-size: 13px; outline: none; transition: border-color 0.2s;
+      }
+      .todo-input:focus { border-color: #a78bfa; }
+      .todo-input::placeholder { color: #444; }
+      .btn-add {
+        background: #7c3aed; color: #fff; border: none;
+        padding: 9px 14px; border-radius: 9px; font-size: 16px; cursor: pointer;
+      }
+      .todo-list { list-style: none; }
+      .todo-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 9px 10px; background: #1a1a24; border: 1px solid #2a2a3a;
+        border-radius: 9px; margin-bottom: 7px; transition: border-color 0.2s;
+      }
+      .todo-item:hover { border-color: #3a3a4a; }
+      .todo-check {
+        width: 16px; height: 16px; border-radius: 4px;
+        border: 1.5px solid #555; cursor: pointer; accent-color: #7c3aed; flex-shrink: 0;
+      }
+      .todo-text { flex: 1; font-size: 13px; color: #ccc; }
+      .todo-text.done { text-decoration: line-through; color: #444; }
+      .todo-del {
+        background: none; border: none; color: #444;
+        cursor: pointer; font-size: 16px; padding: 0 2px; transition: color 0.2s;
+      }
+      .todo-del:hover { color: #ef4444; }
+      .empty-state { text-align: center; color: #444; font-size: 12px; padding: 24px 0; }
+
+      /* AI Task Breakdown */
+      .ai-breakdown {
+        background: #12151f; border: 1px solid #a78bfa33;
+        border-radius: 10px; padding: 12px; margin-bottom: 12px;
+      }
+      .ai-breakdown-label {
+        font-size: 10px; color: #a78bfa; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;
+      }
+      .ai-breakdown-row { display: flex; gap: 8px; }
+      .ai-breakdown-input {
+        flex: 1; background: #1a1a24; border: 1px solid #2a2a3a;
+        color: #fff; padding: 8px 10px; border-radius: 8px;
+        font-size: 12px; outline: none; transition: border-color 0.2s;
+      }
+      .ai-breakdown-input:focus { border-color: #a78bfa; }
+      .ai-breakdown-input::placeholder { color: #444; }
+      .btn-ai {
+        background: #a78bfa22; color: #a78bfa; border: 1px solid #a78bfa44;
+        padding: 8px 12px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s;
+      }
+      .btn-ai:hover { background: #a78bfa33; }
+      .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+      .ai-loading {
+        font-size: 11px; color: #a78bfa; margin-top: 8px;
+        display: none; text-align: center;
+      }
+
+      /* Blocker */
+      .blocker-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+      .blocker-input {
+        flex: 1; background: #1a1a24; border: 1px solid #2a2a3a;
+        color: #fff; padding: 9px 12px; border-radius: 9px;
+        font-size: 13px; outline: none; transition: border-color 0.2s;
+      }
+      .blocker-input:focus { border-color: #ef4444; }
+      .blocker-input::placeholder { color: #444; }
+      .btn-block {
+        background: #ef4444; color: #fff; border: none;
+        padding: 9px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
+      }
+      .blocked-list { list-style: none; }
+      .blocked-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 9px 12px; background: #1a1a24; border: 1px solid #2a2a3a;
+        border-radius: 9px; margin-bottom: 7px; font-size: 13px; color: #ccc;
+      }
+      .blocked-domain { display: flex; align-items: center; gap: 8px; }
+      .blocked-dot { width: 7px; height: 7px; background: #ef4444; border-radius: 50%; }
+
+      /* AI Smart Blocklist */
+      .smart-block {
+        background: #1a0f0f; border: 1px solid #ef444433;
+        border-radius: 10px; padding: 12px; margin-bottom: 12px;
+      }
+      .smart-block-label {
+        font-size: 10px; color: #ef4444; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;
+      }
+      .smart-block-row { display: flex; gap: 8px; }
+      .smart-block-input {
+        flex: 1; background: #0f0f13; border: 1px solid #2a2a3a;
+        color: #fff; padding: 8px 10px; border-radius: 8px;
+        font-size: 12px; outline: none;
+      }
+      .smart-block-input::placeholder { color: #444; }
+      .btn-smart-block {
+        background: #ef444422; color: #ef4444; border: 1px solid #ef444444;
+        padding: 8px 12px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: pointer; transition: all 0.2s;
+      }
+      .btn-smart-block:hover { background: #ef444433; }
+      .smart-suggestions { margin-top: 8px; display: none; }
+      .suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      .chip {
+        font-size: 11px; padding: 3px 10px; border-radius: 20px;
+        background: #1a1a24; border: 1px solid #2a2a3a; color: #ccc; cursor: pointer;
+        transition: all 0.2s;
+      }
+      .chip.selected { background: #ef444422; border-color: #ef4444; color: #ef4444; }
+      .btn-confirm-block {
+        width: 100%; background: #ef4444; color: #fff; border: none;
+        padding: 8px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: pointer; display: none;
+      }
+
+      /* Focus Chat */
+      .chat-container {
+        display: flex; flex-direction: column; height: 320px;
+      }
+      .chat-messages {
+        flex: 1; overflow-y: auto; margin-bottom: 10px;
+        display: flex; flex-direction: column; gap: 8px;
+        scrollbar-width: thin; scrollbar-color: #2a2a3a transparent;
+      }
+      .chat-msg {
+        max-width: 85%; padding: 8px 12px;
+        border-radius: 10px; font-size: 12px; line-height: 1.6;
+      }
+      .chat-msg.user {
+        background: #7c3aed; color: #fff;
+        align-self: flex-end; border-bottom-right-radius: 3px;
+      }
+      .chat-msg.ai {
+        background: #1a1a24; color: #ccc; border: 1px solid #2a2a3a;
+        align-self: flex-start; border-bottom-left-radius: 3px;
+      }
+      .chat-msg.ai .msg-label {
+        font-size: 9px; color: #a78bfa; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+      }
+      .chat-input-row { display: flex; gap: 8px; }
+      .chat-input {
+        flex: 1; background: #1a1a24; border: 1px solid #2a2a3a;
+        color: #fff; padding: 9px 12px; border-radius: 9px;
+        font-size: 12px; outline: none; transition: border-color 0.2s;
+        resize: none; height: 38px;
+      }
+      .chat-input:focus { border-color: #a78bfa; }
+      .chat-input::placeholder { color: #444; }
+      .btn-send {
+        background: #7c3aed; color: #fff; border: none;
+        padding: 9px 14px; border-radius: 9px; font-size: 14px;
+        cursor: pointer; transition: background 0.2s;
+      }
+      .btn-send:hover { background: #6d28d9; }
+      .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+      .chat-suggestions {
+        display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;
+      }
+      .chat-chip {
+        font-size: 10px; padding: 3px 8px; border-radius: 20px;
+        background: #1a1a24; border: 1px solid #2a2a3a;
+        color: #888; cursor: pointer; transition: all 0.2s;
+      }
+      .chat-chip:hover { border-color: #a78bfa; color: #a78bfa; }
+
+      /* Stats */
+      .stats-row { display: flex; gap: 8px; margin-top: 4px; }
+      .stat-card {
+        flex: 1; background: #1a1a24; border: 1px solid #2a2a3a;
+        border-radius: 10px; padding: 10px; text-align: center;
+      }
+      .stat-value { font-size: 20px; font-weight: 700; color: #a78bfa; }
+      .stat-label { font-size: 10px; color: #555; margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+
+    <div class="header">
+      <h1>⚡ Study Focus</h1>
+      <span class="streak" id="streakBadge">🔥 0 day streak</span>
+    </div>
+
+    <div class="timer-card">
+  <div class="timer-mode">
+    <button class="mode-btn active" id="btn-focus">Focus</button>
+    <button class="mode-btn" id="btn-short">Short break</button>
+    <button class="mode-btn" id="btn-long">Long break</button>
+  </div>
+  <div class="timer-display" id="timerDisplay">25:00</div>
+  <div class="timer-label" id="timerLabel">Ready to focus</div>
+
+  <!-- Custom duration row -->
+  <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px;">
+    <button class="duration-btn" data-min="25">25m</button>
+    <button class="duration-btn" data-min="50">50m</button>
+    <button class="duration-btn" data-min="90">90m</button>
+    <div style="display:flex; align-items:center; gap:4px;">
+      <input id="customMinutes" type="number" min="1" max="300" placeholder="?" 
+        style="width:48px; background:#1a1a24; border:1px solid #2a2a3a; color:#fff;
+        padding:4px 6px; border-radius:6px; font-size:12px; outline:none; text-align:center;"/>
+      <button id="setCustomBtn" style="background:#a78bfa22; color:#a78bfa; border:1px solid #a78bfa44;
+        padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">Set</button>
+    </div>
+  </div>
+
+  <div class="timer-progress">
+    <div class="timer-progress-bar" id="progressBar"></div>
+  </div>
+  <div class="timer-controls">
+    <button class="btn-icon" id="resetBtn">↺</button>
+    <button class="btn-primary" id="startBtn">Start</button>
+    <button class="btn-icon" id="skipBtn">⏭</button>
+  </div>
+</div>
+
+    <div class="ai-tip">
+      <div class="ai-icon">✦</div>
+      <div>
+        <div class="ai-label">AI Coach</div>
+        <div class="ai-text" id="aiTipText">Complete a focus session to get your personalized AI tip.</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-todo">Tasks</button>
+      <button class="tab" id="tab-blocker">Blocker</button>
+      <button class="tab" id="tab-chat">AI Chat</button>
+      <button class="tab" id="tab-stats">Stats</button>
+    </div>
+
+    <!-- Tasks Panel -->
+    <div class="panel active" id="panel-todo">
+      <div class="ai-breakdown">
+  <div class="ai-breakdown-label">✦ AI Study Planner</div>
+  <textarea class="ai-breakdown-input" id="breakdownInput"
+    placeholder="e.g. Prepare for DSA in 3 months, Learn DBMS in 1 week..."
+    rows="2" style="width:100%; resize:none; margin-bottom:8px; font-family:inherit;"></textarea>
+  <button class="btn-ai" id="breakdownBtn" style="width:100%">✦ Generate Study Plan</button>
+  <div class="ai-loading" id="aiLoading">✦ AI is analyzing your goal...</div>
+</div>
+
+<div id="planPreview" style="display:none; background:#0d1117; border:1px solid #a78bfa33; border-radius:10px; padding:12px; margin-bottom:12px;">
+  <div style="font-size:10px; color:#a78bfa; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">✦ AI Plan Preview</div>
+  <div id="planSummary" style="font-size:12px; color:#aaa; line-height:1.7; margin-bottom:10px;"></div>
+  <div id="planTasks" style="margin-bottom:10px;"></div>
+  <div style="display:flex; gap:8px;">
+    <button id="confirmPlanBtn" style="flex:1; background:#7c3aed; color:#fff; border:none; padding:8px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer;">✓ Add to my tasks</button>
+    <button id="rejectPlanBtn" style="flex:1; background:#1a1a24; color:#888; border:1px solid #2a2a3a; padding:8px; border-radius:8px; font-size:12px; cursor:pointer;">✕ Try again</button>
+  </div>
+</div>
+      <div class="todo-input-row">
+        <input class="todo-input" id="todoInput" placeholder="Or add a task manually..." />
+        <button class="btn-add" id="addTodoBtn">+</button>
+      </div>
+      <ul class="todo-list" id="todoList"></ul>
+    </div>
+
+    <!-- Blocker Panel -->
+    <div class="panel" id="panel-blocker">
+      <div class="smart-block">
+        <div class="smart-block-label">✦ AI Smart Blocklist</div>
+        <div class="smart-block-row">
+          <input class="smart-block-input" id="smartBlockInput" placeholder="e.g. I'm studying for placements..." />
+          <button class="btn-smart-block" id="smartBlockBtn">Suggest</button>
+        </div>
+        <div class="smart-suggestions" id="smartSuggestions">
+          <div class="suggestion-chips" id="suggestionChips"></div>
+          <button class="btn-confirm-block" id="confirmBlockBtn">Block selected sites</button>
+        </div>
+      </div>
+      <div class="blocker-input-row">
+        <input class="blocker-input" id="blockerInput" placeholder="Or add manually: youtube.com" />
+        <button class="btn-block" id="addSiteBtn">Block</button>
+      </div>
+      <ul class="blocked-list" id="blockedList"></ul>
+    </div>
+
+    <!-- AI Chat Panel -->
+    <div class="panel" id="panel-chat">
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-msg ai">
+            <div class="msg-label">✦ AI Study Assistant</div>
+            Ask me anything — concept explanations, quick examples, or study tips. I'll answer in 2–3 lines so you stay focused.
+          </div>
+        </div>
+        <div class="chat-suggestions">
+          <span class="chat-chip" data-q="Explain recursion in 2 lines">Explain recursion</span>
+          <span class="chat-chip" data-q="Quick example of binary search">Binary search</span>
+          <span class="chat-chip" data-q="What is a deadlock in OS?">Deadlock</span>
+          <span class="chat-chip" data-q="Difference between TCP and UDP">TCP vs UDP</span>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chatInput" placeholder="Ask a quick question..." />
+          <button class="btn-send" id="sendBtn">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Panel -->
+    <div class="panel" id="panel-stats">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="statSessions">0</div>
+          <div class="stat-label">Sessions today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statMinutes">0</div>
+          <div class="stat-label">Minutes focused</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statBlocked">0</div>
+          <div class="stat-label">Sites blocked</div>
+        </div>
+      </div>
+    </div>
+    <!-- Extend time modal -->
+<div class="modal-overlay" id="extendModal">
+  <div class="modal">
+    <h3>⏰ Time's up!</h3>
+    <p id="extendModalMsg">Need more time to finish this task?</p>
+    <div class="modal-btns">
+      <button class="modal-btn" data-extend="10">+10 min</button>
+      <button class="modal-btn" data-extend="20">+20 min</button>
+      <button class="modal-btn" data-extend="30">+30 min</button>
+      <button class="modal-btn" data-extend="custom">Custom</button>
+      <button class="modal-btn primary" id="markDoneFromExtend">✓ Done!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Early finish modal -->
+<div class="modal-overlay" id="earlyModal">
+  <div class="modal">
+    <h3>⚡ Stopped early!</h3>
+    <p>Did you finish the task or want to take a break?</p>
+    <div class="modal-btns">
+      <button class="modal-btn primary" id="earlyDoneBtn">✓ Completed!</button>
+      <button class="modal-btn" id="earlyResumeBtn">↺ Resume timer</button>
+      <button class="modal-btn danger" id="earlyBreakBtn">☕ Take a break</button>
+    </div>
+  </div>
+</div>
+
+<!-- Congrats modal -->
+<div class="modal-overlay" id="congratsModal">
+  <div class="modal">
+    <h3 style="color:#a78bfa; font-size:20px;">🎉</h3>
+    <h3 id="congratsTitle">Task Completed!</h3>
+    <p id="congratsMsg">Great work! You finished ahead of schedule.</p>
+    <div class="modal-btns">
+      <button class="modal-btn primary" id="congratsOkBtn">Keep going! ⚡</button>
+    </div>
+  </div>
+</div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

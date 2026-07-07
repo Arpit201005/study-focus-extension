@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Study Focus",
+  "version": "1.0",
+  "description": "Pomodoro timer, to-do list, and site blocker with AI coaching",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess",
+    "identity"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://api.groq.com/"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Study Focus"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html", "blocked.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": []
+  }
+}
