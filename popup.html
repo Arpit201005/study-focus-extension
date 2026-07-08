@@ -297,6 +297,25 @@
     </style>
   </head>
   <body>
+    <!-- Auth Bar -->
+<div id="authBar" style="display:flex; align-items:center; justify-content:space-between;
+  background:#1a1a24; border:1px solid #2a2a3a; border-radius:10px;
+  padding:8px 12px; margin-bottom:16px;">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <img id="userAvatar" src="" style="width:24px; height:24px; border-radius:50%; display:none;" />
+    <span id="userName" style="font-size:12px; color:#ccc;">Not signed in</span>
+  </div>
+  <button id="authBtn" style="font-size:11px; background:#7c3aed; color:#fff;
+    border:none; padding:5px 12px; border-radius:6px; cursor:pointer;">
+    Sign in with Google
+  </button>
+</div>
+
+<!-- Sync status -->
+<div id="syncStatus" style="display:none; font-size:10px; color:#a78bfa;
+  text-align:center; margin-bottom:8px;">
+  ✦ Syncing to cloud...
+</div>
 
     <div class="header">
       <h1>⚡ Study Focus</h1>
@@ -476,7 +495,13 @@
     </div>
   </div>
 </div>
-
-    <script src="popup.js"></script>
+<!-- Firebase SDKs -->
+<script src="firebase-app.js"></script>
+<script src="firebase-auth.js"></script>
+<script src="firebase-firestore.js"></script>
+<!-- Your files -->
+<script src="config.js"></script>
+<script src="firebase.js"></script>
+<script src="popup.js"></script>
   </body>
 </html>

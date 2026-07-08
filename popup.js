@@ -1,6 +1,78 @@
 // ── API Setup ──
 const GROQ_API_KEY = CONFIG.GROQ_API_KEY;
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// ── Firebase Auth State ──
+let currentUser = null;
+
+onAuthStateChanged(async (user) => {
+  currentUser = user;
+  if (user) {
+    // User signed in — update UI
+    document.getElementById('userName').textContent = user.displayName || user.email;
+    const avatar = document.getElementById('userAvatar');
+    if (user.photoURL) {
+      avatar.src = user.photoURL;
+      avatar.style.display = 'block';
+    }
+    document.getElementById('authBtn').textContent = 'Sign out';
+    document.getElementById('authBtn').style.background = '#2a2a3a';
+
+    // Load data from cloud
+    showSyncStatus('Loading your data from cloud...');
+    const cloudTodos = await loadTodosFromCloud();
+    const cloudStats = await loadStatsFromCloud();
+    const cloudSites = await loadBlockedSitesFromCloud();
+
+    if (cloudTodos) {
+      await chrome.storage.local.set({ todos: cloudTodos });
+      renderTodos();
+    }
+    if (cloudStats) {
+      await chrome.storage.local.set({
+        sessions: cloudStats.sessions,
+        minutes: cloudStats.minutes,
+        streak: cloudStats.streak,
+        lastDate: cloudStats.lastDate
+      });
+      loadStats();
+    }
+    if (cloudSites) {
+      await chrome.storage.local.set({ blockedSites: cloudSites });
+      renderBlockedSites();
+      chrome.runtime.sendMessage({ action: 'updateBlocklist', sites: cloudSites });
+    }
+    hideSyncStatus();
+
+  } else {
+    // Signed out
+    currentUser = null;
+    document.getElementById('userName').textContent = 'Not signed in';
+    document.getElementById('userAvatar').style.display = 'none';
+    document.getElementById('authBtn').textContent = 'Sign in with Google';
+    document.getElementById('authBtn').style.background = '#7c3aed';
+  }
+});
+
+// ── Auth button ──
+document.getElementById('authBtn').addEventListener('click', async () => {
+  if (currentUser) {
+    await signOut();
+  } else {
+    await signInWithGoogle();
+  }
+});
+
+function showSyncStatus(msg) {
+  const el = document.getElementById('syncStatus');
+  el.textContent = '✦ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideSyncStatus() {
+  setTimeout(() => {
+    document.getElementById('syncStatus').style.display = 'none';
+  }, 2000);
+}
 async function callGemini(prompt) {
   const res = await fetch(GROQ_URL, {
     method: 'POST',
@@ -139,42 +211,6 @@ function toggleTimer() {
     }
   });
 }
-
-function resetTimer() {
-  clearInterval(timerInterval);
-  isRunning = false;
-  remainingSeconds = totalSeconds;
-  document.getElementById('startBtn').textContent = 'Start';
-  document.getElementById('timerLabel').textContent = 'Ready to focus';
-  document.getElementById('progressBar').style.width = '100%';
-  updateTimerDisplay();
-}
-
-function skipTimer() {
-  clearInterval(timerInterval);
-  isRunning = false;
-  remainingSeconds = 0;
-  onTimerComplete();
-}
-
-function updateTimerDisplay() {
-  const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-  const s = String(remainingSeconds % 60).padStart(2, '0');
-  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
-}
-
-function updateProgress() {
-  const pct = (remainingSeconds / totalSeconds) * 100;
-  document.getElementById('progressBar').style.width = pct + '%';
-}
-
-function onTimerComplete() {
-  document.getElementById('startBtn').textContent = 'Start';
-  document.getElementById('progressBar').style.width = '0%';
-  remainingSeconds = totalSeconds;
-  updateTimerDisplay();
-}
-
 // ── Extend Time Modal ──
 function showExtendModal() {
   const modal = document.getElementById('extendModal');
@@ -232,20 +268,9 @@ document.getElementById('earlyDoneBtn').addEventListener('click', () => {
 
 document.getElementById('earlyResumeBtn').addEventListener('click', () => {
   document.getElementById('earlyModal').style.display = 'none';
-  // Resume timer
-  isRunning = true;
+  chrome.runtime.sendMessage({ action: 'startTimer' });
   document.getElementById('startBtn').textContent = 'Stop';
   document.getElementById('timerLabel').textContent = 'Stay focused...';
-  timerInterval = setInterval(() => {
-    remainingSeconds--;
-    updateTimerDisplay();
-    updateProgress();
-    if (remainingSeconds <= 0) {
-      clearInterval(timerInterval);
-      isRunning = false;
-      onTimerComplete();
-    }
-  }, 1000);
 });
 
 document.getElementById('earlyBreakBtn').addEventListener('click', () => {
@@ -270,11 +295,16 @@ function markCurrentTaskDone(showCongrats = false, early = false) {
     todos[nextIdx].done = true;
 
     const earlyFinishes = (data.earlyFinishes || 0) + (early ? 1 : 0);
-    chrome.storage.local.set({ todos, earlyFinishes }, () => {
-      renderTodos();
-      if (showCongrats) showCongratsModal(task, early);
-      fetchAITip();
-    });
+    chrome.storage.local.set({ todos, earlyFinishes }, async () => {
+  renderTodos();
+  if (showCongrats) showCongratsModal(task, early);
+  fetchAITip();
+  if (currentUser) {
+    showSyncStatus('Syncing tasks...');
+    await saveTodosToCloud(todos);
+    hideSyncStatus();
+  }
+});
   });
 }
 
@@ -424,12 +454,17 @@ document.getElementById('confirmPlanBtn').addEventListener('click', () => {
         done: false
       });
     });
-    chrome.storage.local.set({ todos }, () => {
-      renderTodos();
-      document.getElementById('planPreview').style.display = 'none';
-      document.getElementById('breakdownInput').value = '';
-      currentPlan = [];
-    });
+   chrome.storage.local.set({ todos }, async () => {
+  renderTodos();
+  document.getElementById('planPreview').style.display = 'none';
+  document.getElementById('breakdownInput').value = '';
+  currentPlan = [];
+  if (currentUser) {
+    showSyncStatus('Syncing plan to cloud...');
+    await saveTodosToCloud(todos);
+    hideSyncStatus();
+  }
+});
   });
 });
 
@@ -452,7 +487,14 @@ function addTodo() {
   chrome.storage.local.get(['todos'], (data) => {
     const todos = data.todos || [];
     todos.push({ id: Date.now(), text, duration: 25, done: false });
-    chrome.storage.local.set({ todos }, renderTodos);
+    chrome.storage.local.set({ todos }, async () => {
+  renderTodos();
+  if (currentUser) {
+    showSyncStatus('Syncing tasks...');
+    await saveTodosToCloud(todos);
+    hideSyncStatus();
+  }
+});
   });
   input.value = '';
 }
@@ -532,14 +574,28 @@ function renderTodos() {
 function toggleTodo(id) {
   chrome.storage.local.get(['todos'], (data) => {
     const todos = (data.todos || []).map(t => t.id === id ? { ...t, done: !t.done } : t);
-    chrome.storage.local.set({ todos }, renderTodos);
+    chrome.storage.local.set({ todos }, async () => {
+  renderTodos();
+  if (currentUser) {
+    showSyncStatus('Syncing tasks...');
+    await saveTodosToCloud(todos);
+    hideSyncStatus();
+  }
+});
   });
 }
 
 function deleteTodo(id) {
   chrome.storage.local.get(['todos'], (data) => {
     const todos = (data.todos || []).filter(t => t.id !== id);
-    chrome.storage.local.set({ todos }, renderTodos);
+    chrome.storage.local.set({ todos }, async () => {
+  renderTodos();
+  if (currentUser) {
+    showSyncStatus('Syncing tasks...');
+    await saveTodosToCloud(todos);
+    hideSyncStatus();
+  }
+});
   });
 }
 
@@ -583,12 +639,17 @@ document.getElementById('confirmBlockBtn').addEventListener('click', () => {
   const selected = [...document.querySelectorAll('.chip.selected')].map(c => c.dataset.site);
   chrome.storage.local.get(['blockedSites'], (data) => {
     const merged = [...new Set([...(data.blockedSites || []), ...selected])];
-    chrome.storage.local.set({ blockedSites: merged, blockedCount: merged.length }, () => {
-      renderBlockedSites();
-      chrome.runtime.sendMessage({ action: 'updateBlocklist', sites: merged });
-      document.getElementById('smartSuggestions').style.display = 'none';
-      document.getElementById('smartBlockInput').value = '';
-    });
+    chrome.storage.local.set({ blockedSites: merged, blockedCount: merged.length }, async () => {
+  renderBlockedSites();
+  chrome.runtime.sendMessage({ action: 'updateBlocklist', sites: merged });
+  document.getElementById('smartSuggestions').style.display = 'none';
+  document.getElementById('smartBlockInput').value = '';
+  if (currentUser) {
+    showSyncStatus('Syncing blocklist...');
+    await saveBlockedSitesToCloud(merged);
+    hideSyncStatus();
+  }
+});
   });
 });
 
@@ -606,11 +667,16 @@ function addSite() {
     const sites = data.blockedSites || [];
     if (sites.includes(domain)) return;
     sites.push(domain);
-    chrome.storage.local.set({ blockedSites: sites, blockedCount: sites.length }, () => {
-      renderBlockedSites();
-      loadStats();
-      chrome.runtime.sendMessage({ action: 'updateBlocklist', sites });
-    });
+    chrome.storage.local.set({ blockedSites: sites, blockedCount: sites.length }, async () => {
+  renderBlockedSites();
+  loadStats();
+  chrome.runtime.sendMessage({ action: 'updateBlocklist', sites });
+  if (currentUser) {
+    showSyncStatus('Syncing blocklist...');
+    await saveBlockedSitesToCloud(sites);
+    hideSyncStatus();
+  }
+});
   });
   input.value = '';
 }
@@ -618,11 +684,16 @@ function addSite() {
 function removeSite(domain) {
   chrome.storage.local.get(['blockedSites'], (data) => {
     const sites = (data.blockedSites || []).filter(s => s !== domain);
-    chrome.storage.local.set({ blockedSites: sites, blockedCount: sites.length }, () => {
-      renderBlockedSites();
-      loadStats();
-      chrome.runtime.sendMessage({ action: 'updateBlocklist', sites });
-    });
+    chrome.storage.local.set({ blockedSites: sites, blockedCount: sites.length }, async () => {
+  renderBlockedSites();
+  loadStats();
+  chrome.runtime.sendMessage({ action: 'updateBlocklist', sites });
+  if (currentUser) {
+    showSyncStatus('Syncing blocklist...');
+    await saveBlockedSitesToCloud(sites);
+    hideSyncStatus();
+  }
+});
   });
 }
 

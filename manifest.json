@@ -11,30 +11,30 @@
     "declarativeNetRequestWithHostAccess",
     "identity"
   ],
+  "oauth2": {
+    "client_id":"589920312037-2oa2uqn5ua7a029kra3cv7n8f4tjie3l.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile"
+    ]
+  },
   "host_permissions": [
     "<all_urls>",
-    "https://api.groq.com/"
+    "https://api.groq.com/*",
+    "https://*.firebaseapp.com/*",
+    "https://*.googleapis.com/*"
   ],
-  "background": {
-    "service_worker": "background.js"
-  },
+  "icons": { "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "background.js" },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Study Focus"
+    "default_title": "Study Focus",
+    "default_icon": { "48": "icons/icon48.png" }
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"]
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["blocked.html", "blocked.js"],
-      "matches": ["<all_urls>"]
-    }
-  ],
-  "declarative_net_request": {
-    "rule_resources": []
-  }
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"] }],
+  "web_accessible_resources": [{
+    "resources": ["blocked.html", "blocked.js", "firebase-app.js", "firebase-auth.js", "firebase-firestore.js"],
+    "matches": ["<all_urls>"]
+  }],
+  "declarative_net_request": { "rule_resources": [] }
 }
