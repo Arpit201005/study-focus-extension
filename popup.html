@@ -441,21 +441,47 @@
 
     <!-- Stats Panel -->
     <div class="panel" id="panel-stats">
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-value" id="statSessions">0</div>
-          <div class="stat-label">Sessions today</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="statMinutes">0</div>
-          <div class="stat-label">Minutes focused</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="statBlocked">0</div>
-          <div class="stat-label">Sites blocked</div>
-        </div>
-      </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" id="statSessions">0</div>
+      <div class="stat-label">Sessions today</div>
     </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statMinutes">0</div>
+      <div class="stat-label">Minutes focused</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statBlocked">0</div>
+      <div class="stat-label">Sites blocked</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statAICalls">10</div>
+      <div class="stat-label">AI calls left</div>
+    </div>
+  </div>
+
+  <!-- Error Log — only shows when errors exist -->
+  <div id="errorLogSection" style="display:none; margin-top:14px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:14px;">⚠️</span>
+        <span style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">System Log</span>
+      </div>
+      <button id="clearLogsBtn" style="font-size:10px; color:#555; background:none;
+        border:1px solid #2a2a3a; padding:2px 8px; border-radius:4px; cursor:pointer;">
+        Clear
+      </button>
+    </div>
+    <div id="errorLogList" style="max-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+  </div>
+
+  <!-- No errors state -->
+  <div id="noErrorState" style="margin-top:14px; text-align:center; padding:12px;
+    background:#1a1a24; border:1px solid #2a2a3a; border-radius:10px;">
+    <div style="font-size:20px; margin-bottom:4px;">✅</div>
+    <div style="font-size:12px; color:#555;">All systems running smoothly</div>
+  </div>
+</div>
     <!-- Extend time modal -->
 <div class="modal-overlay" id="extendModal">
   <div class="modal">

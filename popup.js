@@ -367,6 +367,34 @@ function loadStats() {
     document.getElementById('statBlocked').textContent = (data.blockedSites || []).length;
     document.getElementById('streakBadge').textContent = `🔥 ${data.streak || 0} day streak`;
   });
+  // Show error logs if any exist
+// Show error logs
+chrome.storage.local.get(['errorLogs'], (data) => {
+  const logs = data.errorLogs || [];
+  const section = document.getElementById('errorLogSection');
+  const noError = document.getElementById('noErrorState');
+  const list = document.getElementById('errorLogList');
+
+  if (logs.length === 0) {
+    section.style.display = 'none';
+    noError.style.display = 'block';
+    return;
+  }
+
+  noError.style.display = 'none';
+  section.style.display = 'block';
+
+  list.innerHTML = logs.map(log => `
+    <div style="padding:8px 10px; background:#0f0a0a; border:1px solid #ef444422;
+      border-left:3px solid #ef4444; border-radius:8px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+        <span style="font-size:11px; color:#ef4444; font-weight:600;">${log.source}</span>
+        <span style="font-size:10px; color:#444;">${new Date(log.timestamp).toLocaleTimeString()}</span>
+      </div>
+      <div style="font-size:11px; color:#888; line-height:1.5;">${log.message}</div>
+    </div>
+  `).join('');
+});
 }
 
 // ── Tabs ──
@@ -761,4 +789,9 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTodos();
   renderBlockedSites();
   document.querySelectorAll('.duration-btn')[0]?.classList.add('active');
+});
+document.getElementById('clearLogsBtn').addEventListener('click', () => {
+  chrome.storage.local.remove(['errorLogs'], () => {
+    document.getElementById('errorLogSection').style.display = 'none';
+  });
 });

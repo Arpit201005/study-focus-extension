@@ -60,7 +60,7 @@ async function saveTodosToCloud(todos) {
     await db.collection('users').doc(user.uid).set({ todos,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-  } catch(e) { console.error('Save todos failed:', e); }
+  } catch(e) { await logError('saveTodosToCloud', e) }
 }
 
 // ── Load todos from Firestore ──
@@ -70,7 +70,8 @@ async function loadTodosFromCloud() {
   try {
     const doc = await db.collection('users').doc(user.uid).get();
     return doc.exists ? doc.data().todos : [];
-  } catch(e) { return null; }
+  } catch(e) {await logError('loadTodosFromCloud', e);
+     return null; }
 }
 
 // ── Save stats to Firestore ──
@@ -81,7 +82,7 @@ async function saveStatsToCloud(stats) {
     await db.collection('users').doc(user.uid).set({ stats,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-  } catch(e) { console.error('Save stats failed:', e); }
+  } catch(e) { await logError('saveStatsToCloud', e); }
 }
 
 // ── Load stats from Firestore ──
@@ -91,7 +92,8 @@ async function loadStatsFromCloud() {
   try {
     const doc = await db.collection('users').doc(user.uid).get();
     return doc.exists ? doc.data().stats : null;
-  } catch(e) { return null; }
+  } catch(e) { await logError('loadStatsFromCloud', e)
+    return null; }
 }
 
 // ── Save blocked sites to Firestore ──
@@ -102,7 +104,8 @@ async function saveBlockedSitesToCloud(sites) {
     await db.collection('users').doc(user.uid).set({ blockedSites: sites,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-  } catch(e) { console.error('Save blocked sites failed:', e); }
+  } catch(e) { await logError('saveBlockedSitesToCloud', e);
+    console.error('Save blocked sites failed:', e); }
 }
 
 // ── Load blocked sites from Firestore ──
@@ -112,5 +115,24 @@ async function loadBlockedSitesFromCloud() {
   try {
     const doc = await db.collection('users').doc(user.uid).get();
     return doc.exists ? doc.data().blockedSites : null;
-  } catch(e) { return null; }
+  } catch(e) { await logError('loadBlockedSitesFromCloud', e);
+    return null; }
+}
+// ── Error Logger ──
+async function logError(source, error) {
+  const entry = {
+    source,
+    message: error?.message || String(error),
+    timestamp: new Date().toISOString(),
+    code: error?.code || 'unknown'
+  };
+
+  chrome.storage.local.get(['errorLogs'], (data) => {
+    const logs = data.errorLogs || [];
+    logs.unshift(entry); // newest first
+    const trimmed = logs.slice(0, 50); // keep last 50 errors only
+    chrome.storage.local.set({ errorLogs: trimmed });
+  });
+
+  console.error(`[StudyFocus][${source}]`, error);
 }
